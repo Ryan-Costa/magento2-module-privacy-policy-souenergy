@@ -1,0 +1,22 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/*
+ * Container do modal (igual para todos os visitantes, portanto cacheável).
+ * O x-magento-init inicializa o JS neste elemento, passando a URL do aceite.
+ * Título e texto não ficam aqui: chegam pela section "privacy-policy".
+ */
+?>
+<div id="privacy-policy-modal" style="display: none;">
+    <div data-role="content"></div>
+</div>
+<script type="text/x-magento-init">
+{
+    "#privacy-policy-modal": {
+        "RyanSouza_PrivacyPolicy/js/privacy-policy-modal": {
+            "acceptUrl": "<?= $escaper->escapeUrl($block->getUrl('privacypolicy/accept/index')) ?>"
+        }
+    }
+}
+</script>

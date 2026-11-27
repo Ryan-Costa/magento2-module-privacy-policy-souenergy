@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!--
+    Campos de configuração no admin:
+    Stores > Configuration > Customers > Customer Configuration > Privacy Policy Notification.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <!--
+            Adicionamos um grupo à seção "customer", que já existe (o Magento mescla este XML com o do
+            Magento_Customer). Assim reaproveitamos a ACL da seção e não precisamos de um acl.xml próprio.
+        -->
+        <section id="customer">
+            <group id="privacy_policy" translate="label" type="text" sortOrder="900"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Privacy Policy Notification</label>
+                <!--
+                    Ativação e versão vão até o escopo de website (o cadastro de clientes é por website).
+                    Título e texto vão até store view, permitindo um texto por idioma.
+                -->
+                <field id="enabled" translate="label" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Enable Notification</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="version" translate="label comment" type="text" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Current Policy Version</label>
+                    <comment>Change this value whenever the policy changes. Customers who accepted a different version will be asked to accept again.</comment>
+                    <validate>required-entry</validate>
+                    <!--
+                        Só a versão usa "depends": ele exige que o campo "enabled" exista no mesmo escopo.
+                        Em título e texto (escopo store view, onde "enabled" não aparece) os campos sumiriam.
+                    -->
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+                <field id="title" translate="label" type="text" sortOrder="30"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Modal Title</label>
+                </field>
+                <field id="content" translate="label comment" type="textarea" sortOrder="40"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Notification Text</label>
+                    <comment>Basic HTML allowed (p, a, strong, ul, li).</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!--
+    Declaração do módulo.
+    O <sequence> não instala dependências (isso é papel do composer.json): ele garante que os XMLs
+    do Magento_Customer e do Magento_Ui sejam carregados ANTES dos nossos, pois estendemos a
+    configuração de clientes e usamos o modal do Magento_Ui.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="RyanSouza_PrivacyPolicy">
+        <sequence>
+            <module name="Magento_Customer"/>
+            <module name="Magento_Ui"/>
+        </sequence>
+    </module>
+</config>

@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+    Valores padrão da configuração (caminho: customer/privacy_policy/<campo>).
+    O que o admin salvar vai para a tabela core_config_data e sobrescreve estes valores.
+    A notificação começa desativada para que nada apareça na loja antes de ser configurada.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <customer>
+            <privacy_policy>
+                <enabled>0</enabled>
+                <version>1</version>
+                <title>We updated our Privacy Policy</title>
+                <content><![CDATA[<p>We have updated our Privacy Policy. Please review the changes and confirm that you agree to continue.</p>]]></content>
+            </privacy_policy>
+        </customer>
+    </default>
+</config>

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
+    <!--
+        Cria o prefixo de URL /privacypolicy na loja.
+        Convenção: /privacypolicy/accept/index => Controller/Accept/Index.php
+    -->
+    <router id="standard">
+        <route id="privacypolicy" frontName="privacypolicy">
+            <module name="RyanSouza_PrivacyPolicy"/>
+        </route>
+    </router>
+</config>

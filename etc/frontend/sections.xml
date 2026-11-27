@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Customer:etc/sections.xsd">
+    <!--
+        Depois de um POST nesta rota, o navegador descarta a section "privacy-policy" em cache e
+        busca a versão atualizada. É isso que fecha o modal após o aceite.
+        (O login já invalida todas as sections, por isso não precisa ser declarado aqui.)
+    -->
+    <action name="privacypolicy/accept/index">
+        <section name="privacy-policy"/>
+    </action>
+</config>

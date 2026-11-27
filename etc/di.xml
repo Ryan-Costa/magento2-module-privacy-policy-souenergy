@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!--
+        Onde alguém pedir a interface, o Magento entrega esta implementação.
+        Para trocar o armazenamento (ex.: tabela com histórico), outro módulo pode declarar
+        uma nova preference, sem alterar o controller, a section nem o JS.
+    -->
+    <preference for="RyanSouza\PrivacyPolicy\Api\PolicyAcceptanceInterface"
+                type="RyanSouza\PrivacyPolicy\Model\PolicyAcceptance"/>
+</config>

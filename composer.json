@@ -1,0 +1,21 @@
+{
+    "name": "ryansouza/module-privacy-policy",
+    "description": "Notifica clientes sobre alterações na política de privacidade e registra o aceite.",
+    "type": "magento2-module",
+    "license": "MIT",
+    "require": {
+        "php": "~8.2.0||~8.3.0||~8.4.0||~8.5.0",
+        "magento/framework": "*",
+        "magento/module-config": "*",
+        "magento/module-customer": "*",
+        "magento/module-eav": "*",
+        "magento/module-store": "*",
+        "magento/module-ui": "*"
+    },
+    "autoload": {
+        "files": ["registration.php"],
+        "psr-4": {
+            "RyanSouza\\PrivacyPolicy\\": ""
+        }
+    }
+}
