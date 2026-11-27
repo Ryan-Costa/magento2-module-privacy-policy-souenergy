@@ -34,6 +34,15 @@ class Config
         return trim((string) $this->scopeConfig->getValue(self::XML_PATH_VERSION, ScopeInterface::SCOPE_STORE, $storeId));
     }
 
+    /**
+     * Versão vigente de um website específico. Usado no admin, onde não existe "loja atual"
+     * e a versão (escopo website) precisa ser lida para o website de cada cliente.
+     */
+    public function getVersionForWebsite(int $websiteId): string
+    {
+        return trim((string) $this->scopeConfig->getValue(self::XML_PATH_VERSION, ScopeInterface::SCOPE_WEBSITE, $websiteId));
+    }
+
     public function getTitle(?int $storeId = null): string
     {
         return (string) $this->scopeConfig->getValue(self::XML_PATH_TITLE, ScopeInterface::SCOPE_STORE, $storeId);

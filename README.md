@@ -25,7 +25,7 @@ Módulo Magento 2 que notifica os clientes sobre alterações na política de pr
 | **1a.** Ativar e desativar a notificação | Campo *Enable Notification* em *Stores → Configuration → Customers → Customer Configuration → Privacy Policy Notification*. Quando ele está desativado, o bloco do modal não é renderizado (`ifconfig` no layout) e a regra de negócio responde que nenhum aceite é necessário. |
 | **1b.** Texto da notificação com os termos | Os campos *Modal Title* e *Notification Text* são configuráveis por **store view** (permitem um texto por idioma) e aceitam HTML básico. |
 | **2.** Não notificar quem já aceitou | O aceite guarda **a versão aceita** e a data. O modal aparece somente quando `versão aceita !== versão vigente`. Quando o admin altera a versão vigente, todos os clientes são notificados de novo. |
-| **3.** Grid de clientes mostra o aceite | As colunas *Privacy Policy Accepted Version* e *Privacy Policy Accepted At* aparecem em *Customers → All Customers*, e podem ser filtradas. |
+| **3.** Grid de clientes mostra o aceite | Em *Customers → All Customers*, a coluna **Accepted Current Policy** responde **Yes/No**: o cliente aceitou a versão **vigente**? As colunas *Privacy Policy Accepted Version* e *Privacy Policy Accepted At* mostram o detalhe (qual versão e quando), e podem ser filtradas. |
 
 ---
 
@@ -119,6 +119,8 @@ RyanSouza/PrivacyPolicy/
 │   └── AddPrivacyPolicyAttributes.php      # Cria os atributos de cliente (EAV)
 ├── Test/Unit/Model/
 │   └── PolicyAcceptanceTest.php            # Testes unitários da regra
+├── Ui/Component/Listing/Column/
+│   └── CurrentPolicyStatus.php             # Coluna Yes/No do grid (calculada ao exibir)
 ├── etc/
 │   ├── module.xml                          # Nome + ordem de carregamento
 │   ├── config.xml                          # Valores padrão
@@ -128,6 +130,8 @@ RyanSouza/PrivacyPolicy/
 │       ├── di.xml                          # Registra a section no SectionPool
 │       ├── routes.xml                      # frontName "privacypolicy"
 │       └── sections.xml                    # Invalida a section após o aceite
+├── view/adminhtml/
+│   └── ui_component/customer_listing.xml   # Adiciona a coluna Yes/No ao grid de clientes
 ├── view/frontend/
 │   ├── layout/default.xml                  # Bloco em todas as páginas (com ifconfig)
 │   ├── templates/modal.phtml               # Container + x-magento-init
@@ -158,6 +162,7 @@ POST /privacypolicy/accept/index (form_key)
      ▼
 Controller\Accept\Index → PolicyAcceptanceInterface::accept()
      │                         ├─ grava a versão e a data nos atributos do cliente
+     │                         ├─ reindexa a linha do cliente no grid do admin
      │                         └─ dispara o evento ryansouza_privacy_policy_accepted
      ▼
 sections.xml invalida "privacy-policy" → o JS recarrega → mustAccept = false → o modal fecha
@@ -193,7 +198,15 @@ As páginas do Magento ficam no **Full Page Cache**: o mesmo HTML é servido par
 Gerar a versão automaticamente (por exemplo, com o hash do texto) obrigaria todos os clientes a aceitarem de novo **a cada correção de digitação**. Com a versão manual, **o negócio decide** quando a mudança é relevante.
 
 ### `CustomerRepositoryInterface::save()` × `saveAttribute()`
-`saveAttribute()` grava só o atributo e é mais leve. Escolhi o **repository**, que é o *service contract* oficial: ele dispara os eventos padrão de cliente e mantém o grid indexado. O custo é carregar e salvar a entidade inteira, aceitável para uma ação que acontece uma vez por versão.
+`saveAttribute()` grava só o atributo e é mais leve. Escolhi o **repository**, que é o *service contract* oficial e dispara os eventos padrão de cliente. O custo é carregar e salvar a entidade inteira, aceitável para uma ação que acontece uma vez por versão.
+
+### Reindexar a linha do grid no aceite
+O grid de clientes não lê o cliente direto: ele lê a tabela de índice `customer_grid_flat`. Com o indexador em **Update by Schedule** (padrão em muitos ambientes, inclusive no docker-magento), o índice só é atualizado quando o **cron** roda. Sem cron, o aceite fica salvo no cliente, mas o grid continua mostrando o valor antigo.
+
+**Escolha:** depois de salvar, `accept()` chama `reindexRow($customerId)` no indexador `customer_grid`. O grid fica correto na hora, em qualquer modo e com ou sem cron, com o custo de reindexar uma única linha.
+
+### Coluna "Accepted Current Policy" calculada na exibição
+A versão aceita fica no índice, mas a versão **vigente** muda no admin a qualquer momento. Guardar o Yes/No no índice obrigaria a reindexar todos os clientes a cada nova versão. Por isso a coluna é um UI Component (`CurrentPolicyStatus`) que compara, **no momento da exibição**, a versão aceita com a vigente do website de cada cliente. Trocar a versão muda a coluna na hora, sem reindexar nada.
 
 ### O admin vê, mas não edita
 Os atributos foram criados **sem** `used_in_forms`: o aceite aparece no grid, mas não pode ser alterado no formulário de edição do cliente. O aceite precisa ser um ato do cliente.
@@ -267,7 +280,7 @@ Cobrem a regra de negócio de `PolicyAcceptance` sem banco de dados, usando mock
 | Cliente nunca aceitou | `mustAccept()` = `true` |
 | Cliente aceitou uma versão anterior | `mustAccept()` = `true` |
 | Cliente aceitou a versão vigente | `mustAccept()` = `false` |
-| `accept()` | grava a versão e a data (UTC), salva pelo repository e dispara o evento |
+| `accept()` | grava a versão e a data (UTC), salva pelo repository, reindexa a linha do grid e dispara o evento |
 
 Na raiz da instalação Magento:
 
@@ -285,9 +298,9 @@ Policy Acceptance (RyanSouza\PrivacyPolicy\Test\Unit\Model\PolicyAcceptance)
  ✔ Must accept compares accepted version with current version with never·accepted
  ✔ Must accept compares accepted version with current version with accepted·an·older·version
  ✔ Must accept compares accepted version with current version with accepted·the·current·version
- ✔ Accept stores current version and dispatches event
+ ✔ Accept stores version reindexes grid and dispatches event
 
-OK (5 tests, 22 assertions)
+OK (5 tests, 24 assertions)
 ```
 
 ### Roteiro de teste manual
@@ -298,8 +311,8 @@ OK (5 tests, 22 assertions)
    - em seguida, `GET /customer/section/load/?sections=privacy-policy,...` → `"mustAccept": false`
    - o modal fecha
 3. **Não repetir:** recarregue a página, navegue e faça logout e login. O modal **não aparece**.
-4. **Grid:** em *Customers → All Customers → Columns*, ative as colunas *Privacy Policy Accepted Version/At*. O cliente aparece com a versão `1` e a data do aceite.
-5. **Nova versão:** mude *Current Policy Version* para `2` e salve. Faça logout e login com o mesmo cliente: o modal **volta**. Aceite, e o grid passa a mostrar a versão `2`.
+4. **Grid:** em *Customers → All Customers*, o cliente aparece com **Accepted Current Policy = Yes**, versão `1` e a data do aceite. Se as colunas não estiverem visíveis, ative-as em *Columns*.
+5. **Nova versão:** mude *Current Policy Version* para `2` e salve. Recarregue o grid: o mesmo cliente passa para **No** na hora, sem reindexar. Faça logout e login com ele na loja: o modal **volta**. Aceite, e o grid volta para **Yes**, com a versão `2`.
 6. **Desativar:** desative a notificação. O modal não aparece para ninguém, e o bloco nem é renderizado no HTML.
 7. **Escopo:** no admin, mude o escopo para *Default Store View*. Título e texto podem ser sobrescritos para essa store view (por exemplo, um texto em português), enquanto ativação e versão ficam no nível de website.
 8. **Visitante:** sem login, `GET /customer/section/load/?sections=privacy-policy` retorna `{"privacy-policy":{"mustAccept":false}}`.
@@ -311,7 +324,7 @@ OK (5 tests, 22 assertions)
 **Limitações**
 - **Section em cache no navegador:** se o admin mudar a versão vigente, um cliente que **já está logado** só vê o modal quando a section expirar (60 minutos por padrão, em *Customer Configuration → Online Customers Options*) ou no próximo login.
 - **Último aceite apenas:** o EAV guarda o aceite mais recente, e não o histórico completo.
-- **Grid:** as colunas mostram a versão aceita e a data. Para saber se ela é a vigente, compare com a configuração. Uma coluna calculada "Aceitou a vigente: Sim/Não" exigiria reindexar o grid a cada mudança de versão.
+- **Filtro da coluna Yes/No:** por ser calculada na exibição, a coluna *Accepted Current Policy* não é ordenável nem filtrável. Para filtrar, use a coluna *Privacy Policy Accepted Version*.
 
 **Próximos passos**
 - Implementação alternativa com tabela de histórico (`customer_id`, `version`, `accepted_at`, `ip`) para trilha de auditoria (LGPD)

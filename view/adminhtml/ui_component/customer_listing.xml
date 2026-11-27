@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+    Adiciona ao grid de clientes (Customers > All Customers) uma coluna calculada:
+    o cliente aceitou a versão VIGENTE da política? Este XML é mesclado com o customer_listing.xml
+    do Magento_Customer, sem alterá-lo.
+-->
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <columns name="customer_columns">
+        <column name="privacy_policy_current_status"
+                class="RyanSouza\PrivacyPolicy\Ui\Component\Listing\Column\CurrentPolicyStatus"
+                sortOrder="1000">
+            <settings>
+                <label translate="true">Accepted Current Policy</label>
+                <sortable>false</sortable>
+            </settings>
+        </column>
+    </columns>
+</listing>

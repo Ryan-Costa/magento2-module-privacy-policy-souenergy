@@ -7,6 +7,8 @@ use Magento\Customer\Api\CustomerRepositoryInterface;
 use Magento\Customer\Api\Data\CustomerInterface;
 use Magento\Framework\Api\AttributeInterface;
 use Magento\Framework\Event\ManagerInterface as EventManagerInterface;
+use Magento\Framework\Indexer\IndexerInterface;
+use Magento\Framework\Indexer\IndexerRegistry;
 use Magento\Framework\Stdlib\DateTime\DateTime;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -31,6 +33,7 @@ class PolicyAcceptanceTest extends TestCase
     private Config&Stub $config;
     private EventManagerInterface&MockObject $eventManager;
     private DateTime&Stub $dateTime;
+    private IndexerRegistry&Stub $indexerRegistry;
     private PolicyAcceptance $service;
 
     protected function setUp(): void
@@ -39,12 +42,14 @@ class PolicyAcceptanceTest extends TestCase
         $this->config = $this->createStub(Config::class);
         $this->eventManager = $this->createMock(EventManagerInterface::class);
         $this->dateTime = $this->createStub(DateTime::class);
+        $this->indexerRegistry = $this->createStub(IndexerRegistry::class);
 
         $this->service = new PolicyAcceptance(
             $this->customerRepository,
             $this->config,
             $this->eventManager,
-            $this->dateTime
+            $this->dateTime,
+            $this->indexerRegistry
         );
     }
 
@@ -82,8 +87,12 @@ class PolicyAcceptanceTest extends TestCase
         ];
     }
 
-    public function testAcceptStoresCurrentVersionAndDispatchesEvent(): void
+    public function testAcceptStoresVersionReindexesGridAndDispatchesEvent(): void
     {
+        $gridIndexer = $this->createMock(IndexerInterface::class);
+        $gridIndexer->expects($this->once())->method('reindexRow')->with(self::CUSTOMER_ID);
+        $this->indexerRegistry->method('get')->willReturnMap([['customer_grid', $gridIndexer]]);
+
         $customer = $this->createStub(CustomerInterface::class);
         $storedAttributes = [];
         $customer->method('setCustomAttribute')->willReturnCallback(
